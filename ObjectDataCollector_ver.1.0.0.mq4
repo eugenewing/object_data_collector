@@ -29,7 +29,7 @@ int OnInit()
    g_waitingForSecond = false;
    g_firstBar         = -1;
 
-   Print("ObjectDataCollector initialized. Waiting for key hold (1..4) and two clicks.");
+   Print("ObjectDataCollector initialized. Waiting for key toggle (press 1..4 to toggle mode) and two clicks.");
    return(INIT_SUCCEEDED);
 }
 //+-----------------------------------------------------------------------------------------------------------+
@@ -50,36 +50,39 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 {
    // Обрабатываем нажатия/отпуски клавиш и клики мыши
 
-   // Нажатие клавиши
+      // Нажатие клавиши — переключение режима по нажатию (toggle)
    if(id == CHARTEVENT_KEYDOWN)
    {
       int key = (int)lparam; // код нажатой клавиши
       // Клавиши '1'..'4' имеют ASCII-коды 49..52
       if(key >= 49 && key <= 52)
       {
-         g_activeMode = key - 48; // преобразуем в 1..4
-         g_waitingForSecond = false;
-         g_firstBar = -1;
-         PrintFormat("Mode %d: key down. Ready to capture two clicks.", g_activeMode);
+         int desiredMode = key - 48; // 1..4
+
+         if(g_activeMode == desiredMode)
+         {
+            // если тот же режим уже активен — выключаем его
+            PrintFormat("Mode %d: toggled off.", desiredMode);
+            g_activeMode = 0;
+            g_waitingForSecond = false;
+            g_firstBar = -1;
+         }
+         else
+         {
+            // включаем выбранный режим
+            g_activeMode = desiredMode;
+            g_waitingForSecond = false;
+            g_firstBar = -1;
+            PrintFormat("Mode %d: toggled on. Ready to capture two clicks.", g_activeMode);
+         }
+
          // В будущем: обновить лейбл режима (если реализован)
       }
       return;
    }
 
-   // Отпускание клавиши
-   if(id == CHARTEVENT_KEYUP)
-   {
-      int key = (int)lparam;
-      if(key >= 49 && key <= 52)
-      {
-         PrintFormat("Mode %d: key up. Mode cleared.", g_activeMode);
-         g_activeMode = 0;
-         g_waitingForSecond = false;
-         g_firstBar = -1;
-         // В будущем: скрыть/обновить лейбл режима (если реализован)
-      }
-      return;
-   }
+
+   
 
    // Клик мыши по графику
    if(id == CHARTEVENT_CLICK)
@@ -140,9 +143,10 @@ int GetBarFromXY(const int x, const int y)
    // Попытка преобразования экранных координат в время/цену
    datetime clickTime = 0;
    double   clickPrice = 0.0;
+   int      window = 0;
 
    // ChartXYToTimePrice доступна начиная с build600; возвращает true при успешном преобразовании
-   if(!ChartXYToTimePrice(ChartID(), x, y, clickTime, clickPrice))
+   if(!ChartXYToTimePrice(ChartID(), x, y, window, clickTime, clickPrice))
    {
       PrintFormat("ChartXYToTimePrice failed for x=%d y=%d", x, y);
       return(-1);
