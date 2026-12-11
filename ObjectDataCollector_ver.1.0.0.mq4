@@ -298,16 +298,20 @@ void CreateFormationObject(const int mode, const int bar1, const int bar2)
       }
       break;
 
-      case 3: // pattern_continuation
+            case 3: // pattern_continuation
       case 4: // pattern_reversal
       {
          if(mode == 3) { typeName = "pattern_continuation"; current_clr = COLOR_PATTERN_C; }
          else           { typeName = "pattern_reversal"; current_clr = COLOR_PATTERN_R; }
 
-         // Найдём max high и min low в диапазоне
-         double topPrice = High[bar1];
-         double bottomPrice = Low[bar1];
-         for(int i = bar1; i <= bar2; i++)
+         // Вычисляем границы диапазона баров (включительно) и находим max High и min Low
+         int startBar = MathMin(bar1, bar2);
+         int endBar   = MathMax(bar1, bar2);
+
+         double topPrice = High[startBar];
+         double bottomPrice = Low[startBar];
+
+         for(int i = startBar; i <= endBar; i++)
          {
             if(High[i] > topPrice) topPrice = High[i];
             if(Low[i] < bottomPrice) bottomPrice = Low[i];
@@ -317,7 +321,7 @@ void CreateFormationObject(const int mode, const int bar1, const int bar2)
          bottomPrice = NormalizePrice(bottomPrice);
 
          string name = MakeObjectName(typeName, time1, time2);
-         // Для прямоугольника нужно указать две противоположные точки: time1, topPrice, time2, bottomPrice
+         // Для прямоугольника указываем верхнюю точку (max High) в первой координате и нижнюю (min Low) во второй
          if(!ObjectCreate(0, name, OBJ_RECTANGLE, 0, time1, topPrice, time2, bottomPrice))
          {
             PrintFormat("Failed to create rectangle object %s", name);
